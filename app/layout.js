@@ -11,6 +11,10 @@ const PhotoVerificationGate = dynamic(() => import('@/components/ui/PhotoVerific
   ssr: false,
 });
 
+const EntryRulesConsentGate = dynamic(() => import('@/components/ui/EntryRulesConsentGate'), {
+  ssr: false,
+});
+
 export const viewport = {
   themeColor: '#000000',
   colorScheme: 'dark',
@@ -85,6 +89,7 @@ export default function layout({ children }) {
                 {children}
               </div>
               <PhotoVerificationGate />
+              <EntryRulesConsentGate />
             </TanstackQueryProvider>
           </CartProvider>
         </ClerkProvider>
