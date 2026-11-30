@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
+import { useOccupancy, peopleLabel } from '@/hooks/queries/useOccupancy';
 import { Button } from './Button';
 import { MdPerson } from 'react-icons/md';
 
@@ -20,10 +21,10 @@ const MENU_SECTIONS = [
 
 const BLUR_AMOUNT = 16;
 const BG_OPACITY = 0.6;
-const MAX_RADIUS = 16;
 
 const DesktopNav = () => {
   const router = useRouter();
+  const { data: occupancy } = useOccupancy();
   const [isFixed, setIsFixed] = useState(false);
   const [isShrunk, setIsShrunk] = useState(false);
   const navbarRef = useRef(null);
@@ -124,6 +125,9 @@ const DesktopNav = () => {
 
   return (
     <>
+      <div className="relative z-40">
+        <LiveBanner live={occupancy?.live || null} />
+      </div>
       <div ref={spacerRef} />
 
       <div ref={navbarRef} style={wrapperStyle}>
@@ -161,299 +165,227 @@ const DesktopNav = () => {
   );
 };
 
-const MobileNav = () => {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const router = useRouter();
-  const navRef = useRef(null);
-  const menuAnimationRef = useRef(null);
-  const prevMenuOpenRef = useRef(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const [menuCollapseDone, setMenuCollapseDone] = useState(true);
-  const closingTimerRef = useRef(null);
-  const [contentExitDone, setContentExitDone] = useState(true);
+const BANNER_H = 36;
+const NAV_H = 68;
+const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
-  const handleMenuClick = () => {
-    if (!menuOpen) {
-      setMenuOpen(true);
-    } else {
-      setIsClosing(true);
-      setMenuOpen(false);
-    }
-  };
+/** "Lielajā zālē šobrīd trenējas N cilvēki" strip. Renders nothing when the API hides the count. */
+export const LiveBanner = ({ live }) =>
+  live ? (
+    <div
+      role="status"
+      className="flex items-center justify-center gap-2.5 bg-black text-[13px] leading-[18px]"
+      style={{ height: BANNER_H, borderBottom: '1px solid #1c1c1e' }}
+    >
+      <span className="live-dot" aria-hidden />
+      <span style={{ color: '#b3b3b3' }}>
+        Lielajā zālē šobrīd trenējas <span className="font-semibold tabular-nums text-white">{peopleLabel(live)}</span>
+      </span>
+    </div>
+  ) : null;
+
+const MOBILE_SECTIONS = [
+  { id: 'main', label: 'Lielā zāle' },
+  { id: 'private', label: 'Privātā zāle' },
+  { id: 'pricing', label: 'Cenas' },
+  { id: 'coaches', label: 'Treneri' },
+  { id: 'faq', label: 'BUJ' },
+];
+
+/**
+ * Mobile header. Changes state on scroll thresholds rather than scrubbing:
+ * full width at the top, a floating pill once scrolled (the live banner leaves
+ * completely), hidden while scrolling down past the hero, back on scroll up.
+ */
+const MobileNav = () => {
+  const router = useRouter();
+  const [menu, setMenu] = useState(false);
+  const [compactScroll, setCompact] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
+  const reduce = useReducedMotion();
+  const { data } = useOccupancy();
+  const live = data?.live || null;
 
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY;
-      const progress = Math.min(scrollPosition / 100, 1);
-      setScrollProgress(progress);
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastY.current;
+      lastY.current = y;
+      setCompact(y > 24);
+      if (y < 600) setHidden(false);
+      else if (dy > 6) setHidden(true);
+      else if (dy < -6) setHidden(false);
     };
-
-    window.addEventListener('scroll', handleScroll);
-
-    handleScroll();
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        menuOpen &&
-        !event.target.closest('.menu-content-wrapper') &&
-        !event.target.closest('.menu-button')
-      ) {
-        handleMenuClick();
-      }
-    };
-
-    if (menuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
+    document.body.style.overflow = menu ? 'hidden' : '';
+    if (!menu) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
     };
-  }, [menuOpen]);
+  }, [menu]);
 
-  useEffect(() => {
-    if (menuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'auto';
-    }
+  const banner = live ? BANNER_H : 0;
+  const compact = compactScroll || menu;
+  let hdrY = compact ? -banner : 0;
+  let navY = compact && !menu ? 10 : 0;
+  if (hidden && !menu) {
+    hdrY = -(banner + NAV_H + 20);
+    navY = 0;
+  }
+  const pill = compact && !menu;
+  const t = reduce ? 'opacity 200ms ease' : `transform 320ms ${EASE}`;
 
-    return () => {
-      document.body.style.overflow = 'auto';
-    };
-  }, [menuOpen]);
-
-  // Detect opening/closing to orchestrate reverse sequence precisely
-  useEffect(() => {
-    if (!prevMenuOpenRef.current && menuOpen) {
-      // Opening: reset collapse flag
-      setMenuCollapseDone(false);
-    }
-    if (prevMenuOpenRef.current && !menuOpen) {
-      // Start closing phase; will end on exit complete
-      setIsClosing(true);
-      setMenuCollapseDone(false);
-      setContentExitDone(false);
-    }
-    prevMenuOpenRef.current = menuOpen;
-  }, [menuOpen]);
-
-  // End closing phase once collapse animation reports done
-  useEffect(() => {
-    if (isClosing && menuCollapseDone) {
-      // wait for nav rounding/margins to animate after collapse
-      if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
-      closingTimerRef.current = setTimeout(() => {
-        setIsClosing(false);
-      }, 25);
-    }
-    return () => {
-      if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
-    };
-  }, [isClosing, menuCollapseDone]);
-
-  const handleSectionClick = (sectionId) => {
-    handleMenuClick();
-
-    const isLoginPage = window.location.pathname.includes('/log-in');
-
-    if (isLoginPage) {
-      router.push(`/#${sectionId}`);
+  const goTo = (id) => {
+    setMenu(false);
+    if (window.location.pathname.includes('/log-in')) {
+      router.push(`/#${id}`);
       return;
     }
-
-    // Release body scroll lock immediately — without this, scrollIntoView
-    // is silently ignored on iOS PWA because the menu-open effect set
-    // overflow:hidden and the cleanup useEffect hasn't committed yet.
+    // Release the scroll lock first, otherwise iOS ignores the scroll.
     document.body.style.overflow = '';
-
-    // Defer the scroll until after the menu close has committed and the
-    // collapse animation has had a frame to settle, so the scroll target's
-    // post-close offset is what we land on.
     requestAnimationFrame(() => {
-      const element = document.getElementById(sectionId);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        router.push(`/#${sectionId}`);
-      }
+      const el = document.getElementById(id) || document.getElementById('pricing');
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: reduce ? 'auto' : 'smooth' });
+      else router.push(`/#${id}`);
     });
   };
 
-  const contentVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1 },
+  const toTop = () => {
+    setMenu(false);
+    if (window.location.pathname !== '/') router.push('/');
+    else window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  const menuVariants = {
-    hidden: { height: 0, opacity: 0 },
-    visible: { height: 'calc(100vh - 68px)', opacity: 1 },
-  };
-
-  const getBackdropStyles = (p) => {
-    const blurValue = BLUR_AMOUNT * p;
-
-    return {
-      backdropFilter: `blur(${blurValue}px)`,
-    };
-  };
-
-  const scrollP = scrollProgress;
-  const blurProgress = menuOpen || (isClosing && (!menuCollapseDone || !contentExitDone)) ? 1 : scrollP;
-  const backdropStyles = getBackdropStyles(blurProgress);
-  const overlayOpacityTarget = menuOpen || (isClosing && (!menuCollapseDone || !contentExitDone))
-    ? BG_OPACITY
-    : BG_OPACITY * scrollP;
-
-  // Transition sequencing
-  const openTransition = {
-    top: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-    left: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-    right: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-    borderRadius: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-  };
-  const closingTransition = {
-    top: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-    left: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-    right: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-    borderRadius: { duration: 0.18, ease: 'easeInOut', delay: 0 },
-  };
-  const scrollTransition = {
-    top: { duration: 0.15, ease: 'easeOut', delay: 0 },
-    left: { duration: 0.15, ease: 'easeOut', delay: 0 },
-    right: { duration: 0.15, ease: 'easeOut', delay: 0 },
-    borderRadius: { duration: 0.15, ease: 'easeOut', delay: 0 },
-  };
-  const navTransition = menuOpen
-    ? openTransition
-    : isClosing
-      ? closingTransition
-      : scrollTransition;
+  const itemStyle = (i, base = 60, step = 35) => ({
+    opacity: menu ? 1 : 0,
+    transform: reduce ? 'none' : `translateY(${menu ? 0 : 12}px)`,
+    transition: `opacity 260ms ease, transform 320ms ${EASE}`,
+    transitionDelay: menu ? `${base + i * step}ms` : '0ms',
+  });
 
   return (
     <>
-      <motion.div
-        className="fixed left-0 right-0 top-0 z-40 flex flex-col overflow-hidden"
-        style={{ ...backdropStyles, willChange: 'border-radius, top, left, right' }}
-        animate={{
-          top: menuOpen || (isClosing && !menuCollapseDone) ? 0 : 12 * scrollP,
-          left: menuOpen || (isClosing && !menuCollapseDone) ? 0 : 12 * scrollP,
-          right: menuOpen || (isClosing && !menuCollapseDone) ? 0 : 12 * scrollP,
-          borderRadius: menuOpen || (isClosing && !menuCollapseDone) ? 0 : MAX_RADIUS * scrollP,
-        }}
-        transition={navTransition}
-      >
-        <motion.div
-          className="pointer-events-none absolute inset-0 z-0"
-          initial={false}
-          animate={{ opacity: overlayOpacityTarget }}
-          transition={{ duration: 0.25, ease: 'easeOut' }}
-          style={{ backgroundColor: 'rgba(0,0,0,1)', borderRadius: 'inherit' }}
-        />
-        <nav ref={navRef} className="relative z-50 flex h-[68px] items-center justify-between px-5">
-          <Link href="/log-in">
-            <MdPerson className="text-3xl leading-none text-accent" />
-          </Link>
+      <header className="fixed inset-x-0 top-0 z-40" style={{ transform: `translateY(${hdrY}px)`, transition: t }}>
+        <LiveBanner live={live} />
+        <div className="relative" style={{ height: NAV_H, transform: `translateY(${navY}px)`, transition: t }}>
           <div
-            onClick={() => document.getElementById('hero').scrollIntoView()}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-          >
-            <motion.div
-              className="pointer-events-none"
-              animate={{ scale: menuOpen ? 1 : 1 - 0.1 * scrollP }}
-              transition={{ duration: isClosing ? 0.2 : 0.2, delay: isClosing ? 0.25 : 0 }}
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              clipPath: pill ? 'inset(0px 10px 0px 10px round 16px)' : 'inset(0px 0px 0px 0px round 0px)',
+              backgroundColor: menu ? 'rgba(0,0,0,1)' : pill ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0)',
+              backdropFilter: pill ? 'blur(16px)' : 'blur(0px)',
+              WebkitBackdropFilter: pill ? 'blur(16px)' : 'blur(0px)',
+              transition: `clip-path 320ms ${EASE}, background-color 220ms ease, backdrop-filter 220ms ease, -webkit-backdrop-filter 220ms ease`,
+            }}
+          />
+          <nav aria-label="Galvenā" className="relative flex items-center justify-between px-[22px]" style={{ height: NAV_H }}>
+            <Link
+              href="/log-in"
+              aria-label="Ienākt"
+              className="flex h-11 w-11 items-center justify-start"
+              style={{ transform: pill ? 'translateX(12px)' : 'none', transition: t }}
             >
-              <Image
-                className="block h-10 w-auto"
-                src="/logo_red.png"
-                alt="Ozols Logo"
-                width={750}
-                height={204}
-              />
-            </motion.div>
-          </div>
-          <button
-            className="menu-button relative z-50 h-8 w-8 focus:outline-none"
-            onClick={() => handleMenuClick()}
-          >
-            <div className="absolute inset-0 grid place-items-center">
-              <div className="relative h-6 w-6">
-                <div className="absolute inset-0">
-                  <span
-                    className={`absolute left-1/2 top-1/2 block h-0.5 w-6 origin-center -translate-x-1/2 -translate-y-1/2 transform-gpu rounded-full bg-accent transition-all duration-200 ease-out ${
-                      menuOpen ? 'w-5 translate-y-0 rotate-45' : 'w-6 -translate-y-[7px]'
-                    }`}
-                  ></span>
-                  <span
-                    className={`absolute left-1/2 top-[13px] block h-0.5 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-200 ease-out ${
-                      menuOpen ? 'opacity-0' : 'opacity-100'
-                    }`}
-                  ></span>
-                  <span
-                    className={`absolute left-1/2 top-1/2 block h-0.5 w-6 origin-center -translate-x-1/2 -translate-y-1/2 transform-gpu rounded-full bg-accent transition-all duration-200 ease-out ${
-                      menuOpen ? 'w-5 translate-y-0 -rotate-45' : 'w-6 translate-y-[7px]'
-                    }`}
-                  ></span>
-                </div>
-              </div>
-            </div>
-          </button>
-        </nav>
-
-        <div
-          className="pointer-events-none fixed inset-x-0 top-[68px] flex items-center justify-center"
-          style={{ height: 'calc(100vh - 68px)' }}
-        >
-          <AnimatePresence mode="wait" onExitComplete={() => setContentExitDone(true)}>
-            {menuOpen && (
-              <motion.div
-                className="pointer-events-auto flex w-full flex-col items-start gap-1 p-4"
-                variants={contentVariants}
-                initial="hidden"
-                animate="visible"
-                exit="hidden"
-                transition={{
-                  duration: 0.2,
-                  delay: isClosing ? 0 : 0.2,
-                }}
-              >
-                {MENU_SECTIONS.map((section) => (
-                  <motion.button
-                    key={section.id}
-                    onClick={() => handleSectionClick(section.id)}
-                    className="w-full rounded-lg px-4 py-3 text-left text-2xl font-light text-foreground transition-colors duration-200 hover:bg-white/10"
-                  >
-                    {section.label}
-                  </motion.button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <AnimatePresence mode="wait" onExitComplete={() => setMenuCollapseDone(true)}>
-          {menuOpen && (
-            <motion.div
-              className="menu-content-wrapper overflow-hidden"
-              ref={menuAnimationRef}
-              variants={menuVariants}
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-              transition={{
-                height: { duration: 0.2, ease: 'easeOut', delay: 0.1 },
+              <MdPerson className="text-[22px] text-accent" aria-hidden />
+            </Link>
+            <button
+              type="button"
+              onClick={toTop}
+              aria-label="Uz sākumu"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+            >
+              <Image className="block h-10 w-auto" src="/logo_red.png" alt="Ozols" width={750} height={204} priority />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHidden(false);
+                setMenu((m) => !m);
               }}
-            />
+              aria-label="Izvēlne"
+              aria-expanded={menu}
+              aria-controls="mobile-menu"
+              className="relative h-11 w-11"
+              style={{ transform: pill ? 'translateX(-12px)' : 'none', transition: t }}
+            >
+              {[menu ? 'rotate(45deg)' : 'translateY(-6px)', null, menu ? 'rotate(-45deg)' : 'translateY(6px)'].map((tr, i) => (
+                <span
+                  key={i}
+                  className="absolute right-0 top-1/2 -mt-px block h-0.5 w-5 rounded-full bg-accent"
+                  style={{
+                    transform: tr || 'none',
+                    opacity: i === 1 && menu ? 0 : 1,
+                    transition: `transform 200ms ${EASE}, opacity 150ms ease`,
+                  }}
+                />
+              ))}
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <div
+        id="mobile-menu"
+        aria-hidden={!menu}
+        className="fixed inset-0 z-[39] flex flex-col bg-black px-5 pb-[max(34px,env(safe-area-inset-bottom))]"
+        style={{
+          paddingTop: NAV_H + 24,
+          opacity: menu ? 1 : 0,
+          visibility: menu ? 'visible' : 'hidden',
+          transition: menu ? 'opacity 220ms ease, visibility 0s' : 'opacity 220ms ease, visibility 0s linear 220ms',
+        }}
+      >
+        <ul className="flex flex-col gap-1">
+          {MOBILE_SECTIONS.map((s, i) => (
+            <li key={s.id} style={itemStyle(i)}>
+              <button
+                type="button"
+                tabIndex={menu ? 0 : -1}
+                onClick={() => goTo(s.id)}
+                className="w-full px-1 py-3 text-left text-[28px] font-light leading-9 text-white"
+              >
+                {s.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex-1" />
+        <div style={itemStyle(0, 260, 0)}>
+          {live && (
+            <div className="flex items-center gap-2.5 px-1 pb-4 text-sm" style={{ color: '#b3b3b3' }}>
+              <span className="live-dot" aria-hidden />
+              <span>
+                Šobrīd trenējas <span className="font-semibold text-white">{peopleLabel(live)}</span>
+              </span>
+            </div>
           )}
-        </AnimatePresence>
-      </motion.div>
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/log-in"
+              tabIndex={menu ? 0 : -1}
+              className="flex justify-center rounded-lg border border-accent px-4 py-[11px] font-medium uppercase text-accent transition-transform duration-150 active:scale-[0.97]"
+            >
+              Ienākt
+            </Link>
+            <Link
+              href="/register"
+              tabIndex={menu ? 0 : -1}
+              className="flex justify-center rounded-lg bg-accent px-4 py-3 font-medium uppercase text-black transition-transform duration-150 active:scale-[0.97]"
+            >
+              Reģistrēties
+            </Link>
+          </div>
+        </div>
+      </div>
     </>
   );
 };

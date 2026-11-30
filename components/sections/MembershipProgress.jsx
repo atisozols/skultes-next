@@ -3,6 +3,7 @@ import Section from '../ui/Section';
 import Container from '../ui/Container';
 import AttendanceCard from '../membership/AttendanceCard';
 import CampaignCard from '../membership/CampaignCard';
+import BonusCard from '../membership/BonusCard';
 import { useUser } from '@/hooks/queries/useUser';
 import { getActiveCampaign, periodEndLabel } from '@/lib/challenges/campaigns';
 
@@ -13,7 +14,8 @@ const MembershipProgress = () => {
 
   // Only members with an active plan can generate gym visits / earn days.
   const isMember = Boolean(userData.isMember);
-  if (!isMember) return null;
+  // Lapsed members can still get a bonus (e.g. a comeback batch), so show it on its own.
+  if (!isMember) return <BonusCard section />;
 
   const visitStats = userData?.statistics?.visitStats;
   const totalVisits = visitStats?.totalVisits || 0;
@@ -44,6 +46,7 @@ const MembershipProgress = () => {
         <Container>
           <AttendanceCard totalVisits={totalVisits} visitHistory={visitHistory} />
         </Container>
+        <BonusCard />
       </Section>
     </>
   );

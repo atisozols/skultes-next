@@ -14,11 +14,60 @@ import useResponsiveValue from '../../hooks/useResponsiveValue';
 import { FaInstagram, FaFacebook, FaTiktok } from 'react-icons/fa';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 
 import FAQ from './FAQ';
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1];
 const EASE_OUT_QUART = [0.25, 1, 0.5, 1];
+
+/**
+ * Moving footage over the hero photo: portrait on phones, landscape on wider
+ * screens. The photo stays underneath and the video fades in only once frames
+ * are actually playing. Skipped for reduced motion and Save-Data.
+ */
+const HeroVideo = () => {
+  const ref = useRef(null);
+  const [src, setSrc] = useState(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = navigator.connection?.saveData;
+    if (reduce || saveData) return undefined;
+    const mq = window.matchMedia('(min-aspect-ratio: 1/1)');
+    const pick = () => setSrc(mq.matches ? '/videos/hero-landscape.mp4' : '/videos/hero-portrait.mp4');
+    pick();
+    mq.addEventListener?.('change', pick);
+    return () => mq.removeEventListener?.('change', pick);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !src) return;
+    el.muted = true;
+    const p = el.play();
+    if (p?.catch) p.catch(() => {});
+  }, [src]);
+
+  if (!src) return null;
+  return (
+    <video
+      key={src}
+      ref={ref}
+      src={src}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden
+      onPlaying={() => setPlaying(true)}
+      className="absolute inset-0 h-full w-full object-cover"
+      style={{ opacity: playing ? 1 : 0, transition: 'opacity 700ms ease' }}
+    />
+  );
+};
 
 const HeroSection = () => {
   const shouldReduce = useReducedMotion();
@@ -35,6 +84,7 @@ const HeroSection = () => {
         className="absolute inset-0 h-full w-full object-cover"
         priority
       />
+      <HeroVideo />
       <div className="absolute left-0 right-0 top-0 h-[20%] bg-gradient-to-b from-black to-transparent"></div>
       <div className="absolute bottom-0 left-0 right-0 h-[15%] bg-gradient-to-t from-black to-transparent"></div>
       <div className="absolute inset-0 flex flex-col items-center justify-end bg-black bg-opacity-50">
