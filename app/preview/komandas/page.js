@@ -69,10 +69,10 @@ const clubRanking = (period) => ({
     clubAvg: 7.6,
     myTeamId: 't1',
     teams: [
-      { id: 't1', name: 'Rīta ekipāža', size: 7, avg: 11.6, score: 10.4, rank: 1 },
+      { id: 't1', name: 'Rīta ekipāža', size: 7, avg: 11.6, score: 10.1, rank: 1 },
       { id: 't2', name: 'Brāļi', size: 2, avg: 13.0, score: 9.4, rank: 2 },
       { id: 't3', name: 'Spēka vienība', size: 5, avg: 9.8, score: 8.8, rank: 3 },
-      { id: 't4', name: 'Ozola zari', size: 6, avg: 8.9, score: 8.3, rank: 4 },
+      { id: 't4', name: 'Ozola zari', size: 6, avg: 8.9, score: 8.4, rank: 4 },
       { id: 't5', name: 'Pusdienu pauze', size: 4, avg: 7.0, score: 7.3, rank: 5 },
     ],
   },
