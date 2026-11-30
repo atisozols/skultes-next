@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { HiMiniSquares2X2, HiMiniQrCode } from 'react-icons/hi2';
-import { LuUsers } from 'react-icons/lu';
+import { HiMiniSquares2X2, HiMiniQrCode, HiMiniUserGroup } from 'react-icons/hi2';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import QRCodes from './QRCodes';
 import TeamsView from '../teams/TeamsView';
@@ -10,7 +9,7 @@ import { useMyTeam } from '@/hooks/queries/useTeams';
 const TABS = [
   { id: 'grid', label: 'Pārskats', Icon: HiMiniSquares2X2 },
   { id: 'qr', label: 'Ieejas kartes', Icon: HiMiniQrCode },
-  { id: 'team', label: 'Komanda', Icon: LuUsers },
+  { id: 'team', label: 'Komanda', Icon: HiMiniUserGroup },
 ];
 
 const Nav = () => {
