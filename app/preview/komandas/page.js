@@ -36,7 +36,7 @@ const teamRanking = (period) => ({
   prevTrainedTogether: period === 'all' ? null : period === 'week' ? 2 : 9,
   rows: [
     { id: 'a', name: 'Laura K.', isMe: false, visits: 5, rank: 1 },
-    { id: 'me', name: 'Atis O.', isMe: true, visits: 4, rank: 2 },
+    { id: 'me', name: 'Kārlis F.', isMe: true, visits: 4, rank: 2 },
     { id: 'b', name: 'Rūdolfs B.', isMe: false, visits: 4, rank: 2 },
     { id: 'c', name: 'Elīna S.', isMe: false, visits: 3, rank: 4 },
     { id: 'd', name: 'Kristaps V.', isMe: false, visits: 2, rank: 5 },
@@ -50,7 +50,7 @@ const clubRanking = (period) => ({
   total: 64,
   me: { rank: 11, visits: 12, change: 3 },
   top: [
-    ['Laura K.', 21], ['Jānis P.', 19], ['Rūdolfs B.', 18], ['Anna M.', 18], ['Kārlis Z.', 16],
+    ['Laura K.', 21], ['Jānis P.', 19], ['Rūdolfs B.', 18], ['Anna M.', 18], ['Gatis Z.', 16],
     ['Elīna S.', 15], ['Toms R.', 15], ['Ieva D.', 14], ['Mārtiņš A.', 14], ['Dace K.', 13],
   ].map(([name, visits], i, all) => ({
     id: `top${i}`,
@@ -61,7 +61,7 @@ const clubRanking = (period) => ({
   })),
   gap: false,
   around: [
-    { id: 'me', name: 'Atis O.', visits: 12, isMe: true, rank: 11 },
+    { id: 'me', name: 'Kārlis F.', visits: 12, isMe: true, rank: 11 },
     { id: 'x1', name: 'Sanita G.', visits: 11, isMe: false, rank: 12 },
   ],
   hasMore: true,
@@ -124,7 +124,7 @@ export default function KomandasPreview() {
           </Section>
         </Phone>
         <Phone caption="Kluba piekrišana">
-          <ClubConsent displayName="Atis O." onLater={() => {}} />
+          <ClubConsent displayName="Kārlis F." onLater={() => {}} />
         </Phone>
         <Phone caption="Bez komandas">
           <JoinOrCreate />
