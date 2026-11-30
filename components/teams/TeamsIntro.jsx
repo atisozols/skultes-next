@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { LuArrowLeft, LuEye, LuMail, LuTrophy, LuUsers, LuSparkles } from 'react-icons/lu';
 import { EASE_OUT_EXPO, EASE_OUT_QUART } from '@/lib/motion';
@@ -38,8 +39,13 @@ const TOTAL = TEAMS_INTRO_STEPS.length;
 const TeamsIntro = ({ onFinish, onLater, onSeen }) => {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [mounted, setMounted] = useState(false);
   const reduce = useReducedMotion();
   const seenSent = useRef(false);
+
+  // Rendered into <body>: TeamsView sits inside the Komanda overlay (z-30),
+  // which would otherwise keep this dialog under the bottom nav (z-50).
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (step === TOTAL - 1 && !seenSent.current) {
@@ -63,7 +69,9 @@ const TeamsIntro = ({ onFinish, onLater, onSeen }) => {
     setStep((s) => s - 1);
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <motion.div
       role="dialog"
       aria-modal="true"
@@ -154,7 +162,8 @@ const TeamsIntro = ({ onFinish, onLater, onSeen }) => {
           </button>
         </div>
       </div>
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 };
 

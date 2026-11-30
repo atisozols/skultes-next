@@ -45,23 +45,26 @@ const DayAvailability = ({ availability, cart = [], date, time, duration }) => {
     return out;
   }, [availability, cart, date, time, duration]);
 
+  // Each hour is one element painted with hard-stop gradient bands, not four
+  // spans: iOS Safari left a stale sliver of red at a span edge after the
+  // selection moved, and adjacent spans could show hairline seams.
   const tone = {
-    free: 'bg-white/[0.07]',
-    past: 'bg-white/[0.025]',
-    taken: 'bg-white/25',
-    cart: 'bg-[rgba(255,36,41,0.4)]',
-    mine: 'bg-accent',
+    free: 'rgba(255,255,255,0.07)',
+    past: 'rgba(255,255,255,0.025)',
+    taken: 'rgba(255,255,255,0.25)',
+    cart: 'rgba(255,36,41,0.4)',
+    mine: 'var(--accent)',
+  };
+  const paint = (h) => {
+    const c = [0, 1, 2, 3].map((q) => tone[slots[h * 4 + q]]);
+    return `linear-gradient(to right, ${c[0]} 0 25%, ${c[1]} 25% 50%, ${c[2]} 50% 75%, ${c[3]} 75% 100%)`;
   };
 
   return (
     <div className="flex flex-col gap-1.5 px-3.5 pb-1">
       <div className="flex gap-[3px]" role="img" aria-label="Privātās zāles noslogojums izvēlētajā dienā">
         {Array.from({ length: HOURS }).map((_, h) => (
-          <div key={h} className="flex h-[26px] flex-1 overflow-hidden rounded-[4px]">
-            {[0, 1, 2, 3].map((q) => (
-              <span key={q} className={`flex-1 transition-colors duration-200 ${tone[slots[h * 4 + q]]}`} />
-            ))}
-          </div>
+          <div key={h} className="h-[26px] flex-1 rounded-[4px]" style={{ background: paint(h) }} />
         ))}
       </div>
       <div className="relative h-3.5 text-[11px] leading-[14px] text-alternate">
