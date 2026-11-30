@@ -7,7 +7,7 @@ import getCurrentDateInRiga from '../../utils/book/getCurrentDateInRiga';
 import pricing from '@/utils/pricing/pricing';
 import { useCart } from '../../context/CartContext';
 import { Button } from '../ui/Button';
-import TimetableLayout from '../timetable/TimetableLayout';
+import DayAvailability from './DayAvailability';
 
 const DURATION_LABELS = {
   3: '0:45',
@@ -86,10 +86,8 @@ const ReservationForm = ({ availability }) => {
 
   return (
     <form className="flex w-full flex-col pt-3.5" onSubmit={handleSubmit}>
-      {/* Timetable */}
-      <div className="flex w-full items-center justify-center">
-        <TimetableLayout availability={availability} />
-      </div>
+      {/* The chosen day: taken slots and the current choice */}
+      <DayAvailability availability={availability} cart={cart} date={date} time={time} duration={duration} />
 
       {/* Date */}
       <div

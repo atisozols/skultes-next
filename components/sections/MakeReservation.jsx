@@ -1,7 +1,6 @@
 'use client';
 
 import ReservationForm from '@/components/reservation/ReservationForm';
-import TimetableLayout from '@/components/timetable/TimetableLayout';
 import Container from '../ui/Container';
 import Section from '../ui/Section';
 import { useAvailabilityQuery } from '@/hooks/queries/useAvailability';

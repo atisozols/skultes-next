@@ -10,6 +10,8 @@ import ClubRanking from '@/components/teams/ClubRanking';
 import { ClubConsent, ClubLocked } from '@/components/teams/ClubConsent';
 import BonusCard from '@/components/membership/BonusCard';
 import Section from '@/components/ui/Section';
+import Container from '@/components/ui/Container';
+import DayAvailability from '@/components/reservation/DayAvailability';
 
 const U = undefined; // Clerk userId is undefined here, so the cache keys use it too.
 const DAY = 86400000;
@@ -128,6 +130,30 @@ export default function KomandasPreview() {
         </Phone>
         <Phone caption="Bez komandas">
           <JoinOrCreate />
+        </Phone>
+        <Phone caption="Privātā zāle: dienas noslogojums">
+          <Section title="Privātā zāle">
+            <Container className="pt-3.5">
+              <DayAvailability
+                availability={[
+                  {
+                    date: '2026-12-02T00:00:00.000Z',
+                    ranges: [
+                      { start: { index: 8 }, end: { index: 14 } },
+                      { start: { index: 20 }, end: { index: 26 } },
+                      { start: { index: 36 }, end: { index: 42 } },
+                      { start: { index: 44 }, end: { index: 48 } },
+                    ],
+                  },
+                ]}
+                cart={[{ date: '2026-12-02', start_index: 62, end_index: 66 }]}
+                date="2026-12-02"
+                time="18:00"
+                duration={6}
+              />
+              <div className="h-3.5" />
+            </Container>
+          </Section>
         </Phone>
         <Phone caption="Pēc pamešanas">
           <ClubLocked lockedUntil={new Date(Date.now() + 23 * DAY).toISOString()} />
