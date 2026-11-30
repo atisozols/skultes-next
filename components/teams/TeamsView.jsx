@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import TeamsIntro from './TeamsIntro';
 import MyTeam from './MyTeam';
@@ -76,20 +76,27 @@ const ClubTab = ({ inTeam, onLater }) => {
  */
 const TeamsView = ({ onExit }) => {
   const [view, setView] = useState('team');
-  const [introDismissed, setIntroDismissed] = useState(false);
+  // Decided once, from the first load: reaching step 4 marks the intro as
+  // seen on the server, and the refetch must not pull the dialog away
+  // before the member taps "Izveidot vai pievienoties".
+  const [showIntro, setShowIntro] = useState(null);
   const reduce = useReducedMotion();
   const { data, isLoading } = useMyTeam();
   const markSeen = useMarkIntroSeen();
 
+  useEffect(() => {
+    if (data && showIntro === null) setShowIntro(!data.introSeen);
+  }, [data, showIntro]);
+
   if (isLoading || !data) return <Centered />;
 
-  if (!data.introSeen && !introDismissed) {
+  if (showIntro ?? !data.introSeen) {
     return (
       <TeamsIntro
         onSeen={() => markSeen.mutate()}
-        onFinish={() => setIntroDismissed(true)}
+        onFinish={() => setShowIntro(false)}
         onLater={() => {
-          setIntroDismissed(true);
+          setShowIntro(false);
           onExit?.();
         }}
       />
