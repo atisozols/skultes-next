@@ -34,6 +34,7 @@ const Profile = async () => {
         <div className="flex flex-col gap-1">
           <span className="text-xs font-semibold uppercase text-alternate">
             {new Date().toLocaleDateString('lv-LV', {
+              timeZone: 'Europe/Riga',
               weekday: 'long',
               day: 'numeric',
               month: 'long',

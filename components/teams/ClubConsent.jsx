@@ -12,17 +12,27 @@ const SHOWN = [
   ['Tava komanda un abonements', false],
 ];
 
+// Neighbours are drawn as solid placeholder pills (no names, no numbers):
+// the member sees where they would land without seeing anyone else.
 const Row = ({ rank, name, visits, me }) => (
-  <div
-    className={`flex items-center gap-3 px-4 py-3 ${me ? '' : 'opacity-30 blur-[1px]'}`}
-    aria-hidden={!me}
-  >
+  <div className={`flex items-center gap-3 px-4 py-3 ${me ? '' : 'opacity-40'}`} aria-hidden={!me}>
     <span className="w-6 text-sm font-semibold tabular-nums text-alternate">{rank}.</span>
-    <span className="flex flex-1 items-center gap-1.5 font-medium">
-      {name}
-      {me && <span className="rounded-full bg-accent px-2 text-[11px] font-bold uppercase leading-4 text-background">Tu</span>}
-    </span>
-    <span className="text-lg font-bold tabular-nums">{visits}</span>
+    {me ? (
+      <>
+        <span className="flex flex-1 items-center gap-1.5 font-medium">
+          {name}
+          <span className="rounded-full bg-accent px-2 text-[11px] font-bold uppercase leading-4 text-background">Tu</span>
+        </span>
+        <span className="text-lg font-bold tabular-nums">{visits}</span>
+      </>
+    ) : (
+      <>
+        <span className="flex flex-1 items-center">
+          <span className="h-2.5 w-[92px] rounded-full bg-white/20" />
+        </span>
+        <span className="h-3 w-5 rounded-full bg-white/20" />
+      </>
+    )}
   </div>
 );
 
@@ -42,11 +52,11 @@ export const ClubConsent = ({ displayName, onLater }) => {
         <p className="flex justify-between px-4 pt-4 text-xs font-semibold uppercase tracking-wide text-alternate">
           Tava vieta reitingā <span>30 dienas</span>
         </p>
-        <Row rank={10} name="•••••• •." visits={11} />
+        <Row rank={10} />
         <div className="border-y border-white/15 bg-white/[0.03]">
           <Row rank={11} name={displayName || 'Tu'} visits={10} me />
         </div>
-        <Row rank={12} name="•••••• •." visits={9} />
+        <Row rank={12} />
         <p className="px-4 pb-4 pt-1 text-xs text-alternate">Pārējos biedrus redzēsi pēc pievienošanās.</p>
       </div>
 

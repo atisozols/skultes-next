@@ -29,7 +29,7 @@ const page = () => {
 
       <SignedIn>
         <AnimatedContent>
-          <Main className="justify-start">
+          <Main className="justify-start pt-6">
             <FadeSection>
               <Profile />
             </FadeSection>

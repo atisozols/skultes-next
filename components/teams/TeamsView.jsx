@@ -101,7 +101,7 @@ const TeamsView = ({ onExit }) => {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={view}
-          className="pb-[190px] pt-[max(env(safe-area-inset-top),12px)]"
+          className="pb-[190px] pt-[calc(max(env(safe-area-inset-top),12px)+24px)]"
           initial={reduce ? { opacity: 0 } : { opacity: 0, x: view === 'club' ? 16 : -16 }}
           animate={{ opacity: 1, x: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, x: view === 'club' ? -16 : 16 }}
