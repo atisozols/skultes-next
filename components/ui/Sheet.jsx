@@ -1,12 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { EASE_OUT_EXPO, EASE_IN_EXIT } from '@/lib/motion';
 
-/** Bottom sheet with a dimming scrim. Tap the scrim or press Escape to close. */
+/**
+ * Bottom sheet with a dimming scrim. Tap the scrim or press Escape to close.
+ * Rendered into <body>: sheets opened inside the Komanda overlay (z-30) would
+ * otherwise sit under the bottom nav (z-50), hiding their buttons.
+ */
 const Sheet = ({ open, onClose, labelledBy, children }) => {
   const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -15,7 +22,9 @@ const Sheet = ({ open, onClose, labelledBy, children }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -46,7 +55,8 @@ const Sheet = ({ open, onClose, labelledBy, children }) => {
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 
