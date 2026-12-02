@@ -15,7 +15,42 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1];
 const EASE_OUT_QUART = [0.25, 1, 0.5, 1];
 
-const STEP_INDEX = { input: 1, crop: 2, preview: 3, uploading: 3, done: 4, error: 4 };
+const STEP_INDEX = { input: 1, camera: 1, crop: 2, preview: 3, uploading: 3, done: 4, error: 4 };
+
+// The photo is taken inside the page with getUserMedia instead of a file input.
+// A file input hands off to the phone's camera app, and on low-memory Android
+// phones the browser/PWA gets killed in the background meanwhile, so the user
+// lands back on step 1 with no photo. Live capture also keeps people from
+// uploading an existing (e.g. social media profile) picture.
+const CAMERA_CONSTRAINTS = {
+  audio: false,
+  video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } },
+};
+
+const CAMERA_ERRORS = {
+  unsupported: 'Šis pārlūks neļauj izmantot kameru. Lūdzu atver lapu Chrome vai Safari pārlūkā.',
+  denied:
+    'Kameras piekļuve ir liegta. Atļauj kameru pārlūka vai tālruņa iestatījumos un mēģini vēlreiz.',
+  notFound: 'Neizdevās atrast priekšējo kameru.',
+  busy: 'Kamera ir aizņemta citā lietotnē. Aizver to un mēģini vēlreiz.',
+  generic: 'Neizdevās atvērt kameru. Lūdzu mēģini vēlreiz.',
+};
+
+const cameraErrorKey = (err) => {
+  switch (err?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'denied';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'notFound';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'busy';
+    default:
+      return 'generic';
+  }
+};
 const TOTAL_STEPS = 4;
 
 const StepProgress = ({ step }) => {
@@ -62,20 +97,109 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
   const [croppedBlob, setCroppedBlob] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [isClosing, setIsClosing] = useState(false);
-  const fileInputRef = useRef(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const streamRef = useRef(null);
+  const videoRef = useRef(null);
+  const mountedRef = useRef(true);
   const shouldReduce = useReducedMotion();
 
   const uploadMutation = usePhotoUploadMutation();
   const { signOut } = useClerk();
 
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraReady(false);
+  }, []);
+
   useEffect(() => {
+    mountedRef.current = true;
     document.body.style.overflow = 'hidden';
     return () => {
+      mountedRef.current = false;
       document.body.style.overflow = '';
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     };
   }, []);
 
+  // The <video> mounts after the step transition, which can be before or after
+  // getUserMedia resolves - attach the stream from whichever side comes last.
+  const attachVideo = useCallback((el) => {
+    videoRef.current = el;
+    if (el && streamRef.current && el.srcObject !== streamRef.current) {
+      el.srcObject = streamRef.current;
+    }
+  }, []);
+
+  const openCamera = async () => {
+    setErrorMsg('');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg(CAMERA_ERRORS.unsupported);
+      setStep('input');
+      return;
+    }
+
+    stopCamera();
+    setStep('camera');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      // The OS can take the camera away (incoming call, app switch on iOS).
+      // track.stop() from our own code does not fire 'ended', so this only
+      // runs when the camera was lost from outside.
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (!mountedRef.current || streamRef.current !== stream) return;
+        stopCamera();
+        setErrorMsg(CAMERA_ERRORS.generic);
+        setStep('input');
+      });
+      if (videoRef.current) videoRef.current.srcObject = stream;
+    } catch (err) {
+      stopCamera();
+      setErrorMsg(CAMERA_ERRORS[cameraErrorKey(err)]);
+      setStep('input');
+    }
+  };
+
+  const cancelCamera = () => {
+    stopCamera();
+    setStep('input');
+  };
+
+  const handleCapture = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setErrorMsg('Neizdevās uzņemt foto. Lūdzu mēģini vēlreiz.');
+          return;
+        }
+        stopCamera();
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        setImageSrc(URL.createObjectURL(blob));
+        setStep('crop');
+      },
+      'image/jpeg',
+      0.92,
+    );
+  };
+
   const handleClose = () => {
+    stopCamera();
     if (shouldReduce) {
       onClose();
       return;
@@ -86,30 +210,6 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
   const onCropComplete = useCallback((_, pixels) => {
     setCroppedAreaPixels(pixels);
   }, []);
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setErrorMsg('');
-    let processedFile = file;
-
-    if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
-      try {
-        const heic2any = (await import('heic2any')).default;
-        const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
-        processedFile = new File([converted], file.name.replace(/\.heic$/i, '.jpg'), {
-          type: 'image/jpeg',
-        });
-      } catch {
-        setErrorMsg('Neizdevās apstrādāt HEIC failu. Lūdzu izvēlies JPG vai PNG.');
-        return;
-      }
-    }
-
-    setImageSrc(URL.createObjectURL(processedFile));
-    setStep('crop');
-  };
 
   const handleCropConfirm = async () => {
     try {
@@ -227,25 +327,19 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
                   </ul>
                 </div>
 
-                {/* Upload zone */}
+                {/* Opens the in-page camera */}
                 <button
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={openCamera}
                   className="hover:border-accent/40 hover:bg-accent/5 flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/15 transition-colors active:opacity-70"
                 >
                   <LuCamera className="text-4xl text-alternate" />
                   <div className="text-center">
                     <p className="text-sm font-medium">Fotografēt</p>
-                    <p className="mt-0.5 text-xs text-alternate">Uzņem foto ar kameru</p>
+                    <p className="mt-0.5 text-xs text-alternate">
+                      Pārlūks lūgs atļauju izmantot kameru
+                    </p>
                   </div>
                 </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="user"
-                  className="hidden"
-                  onChange={handleFileChange}
-                />
 
                 <p className="text-sm text-alternate">
                   Pārbaude aizņem līdz <span className="text-white">2 darba dienām</span>.
@@ -258,6 +352,51 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
                   .
                 </p>
                 {errorMsg && <p className="text-sm text-red-400">{errorMsg}</p>}
+              </div>
+            )}
+
+            {step === 'camera' && (
+              <div className="flex flex-col gap-4">
+                <p className="text-sm text-alternate">
+                  Novieto seju ovālā un skaties taisni kamerā.
+                </p>
+                <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black">
+                  <video
+                    ref={attachVideo}
+                    autoPlay
+                    playsInline
+                    muted
+                    onLoadedMetadata={(e) => {
+                      e.currentTarget.play?.().catch(() => {});
+                      setCameraReady(true);
+                    }}
+                    className="h-full w-full -scale-x-100 object-cover"
+                  />
+                  <div className="pointer-events-none absolute left-1/2 top-[46%] h-[68%] w-[50%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/60" />
+                  {!cameraReady && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <Loader size="text-3xl" className="text-accent" />
+                    </div>
+                  )}
+                </div>
+                {errorMsg && <p className="text-sm text-red-400">{errorMsg}</p>}
+                <div className="flex w-full gap-3">
+                  <Button
+                    variant="outline"
+                    className="flex-1 font-medium uppercase"
+                    onClick={cancelCamera}
+                  >
+                    Atcelt
+                  </Button>
+                  <Button
+                    variant="default"
+                    className="flex-1 font-medium uppercase"
+                    onClick={handleCapture}
+                    disabled={!cameraReady}
+                  >
+                    Uzņemt
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -307,9 +446,9 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
                   <Button
                     variant="outline"
                     className="flex-1 font-medium uppercase"
-                    onClick={() => setStep('input')}
+                    onClick={openCamera}
                   >
-                    Mainīt
+                    Uzņemt vēlreiz
                   </Button>
                   <Button
                     variant="default"
