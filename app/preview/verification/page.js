@@ -1,6 +1,8 @@
 'use client';
 // DEV PREVIEW — photo verification modal, forced vs. voluntary.
 // Not linked in the app; visit /preview/verification directly.
+// Uses the new in-page camera (inPageCamera), which the live app does not use
+// yet. `demo` fakes the upload: the photo never leaves the phone.
 
 import { useState } from 'react';
 import PhotoUploadModal from '@/components/ui/PhotoUploadModal';
@@ -41,6 +43,8 @@ export default function VerificationPreview() {
         forced={variant.forced}
         rejectionReason={variant.reason}
         onClose={() => {}}
+        inPageCamera
+        demo
       />
     </>
   );
