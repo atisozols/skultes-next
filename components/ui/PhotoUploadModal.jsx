@@ -87,7 +87,17 @@ async function getCroppedBlob(imageSrc, croppedAreaPixels) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
 }
 
-const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
+// `inPageCamera` switches between the new in-page camera and the old file input
+// (capture="user"). `demo` skips the real upload. Both are only turned on from
+// /preview/verification for now, so the camera can be tried on production
+// before it replaces the old flow in the app.
+const PhotoUploadModal = ({
+  onClose,
+  rejectionReason,
+  forced = false,
+  inPageCamera = false,
+  demo = false,
+}) => {
   const [step, setStep] = useState('input');
   const [imageSrc, setImageSrc] = useState(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -101,6 +111,7 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
   const streamRef = useRef(null);
   const videoRef = useRef(null);
   const mountedRef = useRef(true);
+  const fileInputRef = useRef(null);
   const shouldReduce = useReducedMotion();
 
   const uploadMutation = usePhotoUploadMutation();
@@ -165,6 +176,36 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
       setErrorMsg(CAMERA_ERRORS[cameraErrorKey(err)]);
       setStep('input');
     }
+  };
+
+  // Old flow: hands off to the phone's camera app via <input capture="user">.
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setErrorMsg('');
+    let processedFile = file;
+
+    if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
+      try {
+        const heic2any = (await import('heic2any')).default;
+        const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+        processedFile = new File([converted], file.name.replace(/\.heic$/i, '.jpg'), {
+          type: 'image/jpeg',
+        });
+      } catch {
+        setErrorMsg('Neizdevās apstrādāt HEIC failu. Lūdzu izvēlies JPG vai PNG.');
+        return;
+      }
+    }
+
+    setImageSrc(URL.createObjectURL(processedFile));
+    setStep('crop');
+  };
+
+  const startCapture = () => {
+    if (inPageCamera) openCamera();
+    else fileInputRef.current?.click();
   };
 
   const cancelCamera = () => {
@@ -243,7 +284,12 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
     setStep('uploading');
     setErrorMsg('');
     try {
-      await uploadMutation.mutateAsync(croppedBlob);
+      if (demo) {
+        // Preview only: nothing is sent anywhere.
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      } else {
+        await uploadMutation.mutateAsync(croppedBlob);
+      }
       setStep('done');
     } catch (err) {
       setErrorMsg(err.message || 'Augšupielāde neizdevās. Lūdzu mēģini vēlreiz.');
@@ -327,19 +373,30 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
                   </ul>
                 </div>
 
-                {/* Opens the in-page camera */}
                 <button
-                  onClick={openCamera}
+                  onClick={startCapture}
                   className="hover:border-accent/40 hover:bg-accent/5 flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/15 transition-colors active:opacity-70"
                 >
                   <LuCamera className="text-4xl text-alternate" />
                   <div className="text-center">
                     <p className="text-sm font-medium">Fotografēt</p>
                     <p className="mt-0.5 text-xs text-alternate">
-                      Pārlūks lūgs atļauju izmantot kameru
+                      {inPageCamera
+                        ? 'Pārlūks lūgs atļauju izmantot kameru'
+                        : 'Uzņem foto ar kameru'}
                     </p>
                   </div>
                 </button>
+                {!inPageCamera && (
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="user"
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
+                )}
 
                 <p className="text-sm text-alternate">
                   Pārbaude aizņem līdz <span className="text-white">2 darba dienām</span>.
@@ -446,9 +503,9 @@ const PhotoUploadModal = ({ onClose, rejectionReason, forced = false }) => {
                   <Button
                     variant="outline"
                     className="flex-1 font-medium uppercase"
-                    onClick={openCamera}
+                    onClick={inPageCamera ? openCamera : () => setStep('input')}
                   >
-                    Uzņemt vēlreiz
+                    {inPageCamera ? 'Uzņemt vēlreiz' : 'Mainīt'}
                   </Button>
                   <Button
                     variant="default"
