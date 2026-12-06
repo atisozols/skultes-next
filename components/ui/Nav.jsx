@@ -4,6 +4,7 @@ import { HiMiniSquares2X2, HiMiniQrCode, HiMiniUserGroup } from 'react-icons/hi2
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import QRCodes from './QRCodes';
 import TeamsView from '../teams/TeamsView';
+import SurveyPill from '../survey/SurveyPill';
 import { useMyTeam } from '@/hooks/queries/useTeams';
 
 const TABS = [
@@ -78,6 +79,8 @@ const Nav = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SurveyPill visible={selectedSection === 'grid'} />
 
       <nav className="fixed bottom-0 left-1/2 z-50 w-full max-w-2xl -translate-x-1/2 border-t-[0.5px] border-[#212121] bg-background px-6 pb-8 pt-3">
         <ul className="flex justify-around">
