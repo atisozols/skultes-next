@@ -76,3 +76,37 @@ export function useCancelAppointmentMutation() {
     },
   });
 }
+
+// Move a booking to a new time of the same length
+const rescheduleAppointment = async ({ id, date, startIndex }, token) => {
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_SERVER_URL}/api/appointments/${id}/reschedule`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ date, start_index: startIndex }),
+    },
+  );
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body.message || 'Neizdevās pārcelt rezervāciju.');
+  }
+  return body;
+};
+
+// Hook for rescheduling an appointment
+export function useRescheduleAppointmentMutation() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input) => rescheduleAppointment(input, await getToken()),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['availability'] });
+    },
+  });
+}

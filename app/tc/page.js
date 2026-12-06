@@ -13,7 +13,7 @@ const Page = () => {
             Iekšējās kārtības noteikumi
           </h1>
           <p className="mt-4 text-sm text-alternate">
-            Pēdējo reizi atjaunināts: 2026. gada 12. aprīlis
+            Pēdējo reizi atjaunināts: 2026. gada 6. decembris
           </p>
         </div>
 
@@ -156,10 +156,10 @@ const Page = () => {
                   atrasties klubā ir aizliegts.
                 </li>
                 <li>
-                  Ja klients nav spējīgs ierasties uz treniņu laikā, kurā veikta rezervācija,
-                  klientam ir pienākums atcelt rezervāciju. Atceļot rezervāciju vismaz 24 stundu
-                  laikā pirms rezervētā laika vai 5 minūšu laikā pēc rezervācijas veikšanas,
-                  klients saņem atlaidi nākamajai rezervācijai atceltās rezervācijas vērtībā.
+                  Ja klients nevar ierasties rezervētajā laikā, rezervāciju var vienu reizi
+                  pārcelt uz citu brīvu tāda paša ilguma laiku nākamo 90 dienu laikā. Pārcelt var
+                  ne vēlāk kā 6 stundas pirms rezervētā laika. 5 minūšu laikā pēc pārcelšanas
+                  jauno laiku var vēl labot. Pēc tam rezervāciju vairs nevar mainīt.
                 </li>
                 <li>Rezervāciju grupu nodarbībām iespējams veikt online.</li>
                 <li>
@@ -245,13 +245,12 @@ const Page = () => {
                   periodu par 59 eiro un gada periodu par 590 eiro.
                 </li>
                 <li>
-                  Privātās zāles tarifs ir 15 eiro/stundā. Ir iespējams veikt vairākas rezervācijas
-                  ar vienu maksājumu.
+                  Privātās zāles tarifs ir 25 eiro/stundā. Ir iespējams veikt vairākas rezervācijas
+                  ar vienu maksājumu. Rezervēt var nākamo 90 dienu laikā.
                 </li>
                 <li>
-                  Naudas atgriešana, atceļot apmeklējumu, netiek veikta, taču, kā minēts punktā
-                  3.13, klientam ir tiesības saņemt atlaidi/kuponu atceltā apmeklējuma vērtībā, ja
-                  klients atcēlis apmeklējumu atbilstoši 3.13 punktā minētajam.
+                  Nauda par rezervāciju netiek atgriezta. Rezervāciju var vienu reizi pārcelt, kā
+                  minēts punktā 3.13.
                 </li>
                 <li>Rezervācija tiek veikta ar priekšapmaksu, apmaksājot tīmekļa lapā.</li>
               </ol>

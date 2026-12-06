@@ -8,6 +8,8 @@ import pricing from '@/utils/pricing/pricing';
 import { useCart } from '../../context/CartContext';
 import { Button } from '../ui/Button';
 import DayAvailability from './DayAvailability';
+import DayStrip from './DayStrip';
+import { bookableDays, monthName } from '../../utils/book/bookingWindow';
 
 const DURATION_LABELS = {
   3: '0:45',
@@ -26,6 +28,18 @@ const ReservationForm = ({ availability }) => {
   const [duration, setDuration] = useState(3);
   const [time, setTime] = useState('');
   const timeScrollRef = useRef(null);
+  const days = useMemo(() => bookableDays(), []);
+
+  // Days with no free time for the chosen length, struck through in the strip
+  const fullDays = useMemo(() => {
+    const full = new Set();
+    days.forEach((day) => {
+      const slots = availableSlotsForEachDuration(cart, availability, day)[duration] || [];
+      if (slots.length === 0) full.add(day);
+    });
+    return full;
+  }, [days, cart, availability, duration]);
+  const isFullDay = (day) => fullDays.has(day);
 
   const memoizedSlotsForDuration = useMemo(() => {
     return availableSlotsForEachDuration(cart, availability, date);
@@ -89,20 +103,16 @@ const ReservationForm = ({ availability }) => {
       {/* The chosen day: taken slots and the current choice */}
       <DayAvailability availability={availability} cart={cart} date={date} time={time} duration={duration} />
 
-      {/* Date */}
+      {/* Date — scrolling day strip, today up to the booking limit */}
       <div
-        className="flex items-center justify-between px-3.5 py-2.5"
+        className="flex flex-col gap-2 px-3.5 py-2.5"
         style={{ borderBottom: '0.5px solid var(--border)' }}
       >
-        <span className="text-sm text-alternate">Datums</span>
-        <input
-          type="date"
-          min={getCurrentDateInRiga()}
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          style={{ appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none' }}
-          className="max-w-[135px] cursor-pointer appearance-none rounded-lg bg-white/5 px-3 py-1.5 text-right text-sm"
-        />
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-alternate">Datums</span>
+          <span className="text-xs font-semibold">{monthName(date)}</span>
+        </div>
+        <DayStrip value={date} onChange={setDate} isFull={isFullDay} days={days} />
       </div>
 
       {/* Duration — segmented control */}

@@ -27,8 +27,8 @@ const MyReservations = () => {
         <ReservationList appointments={data.appointments} />
       </Container>
       <p className="w-full text-center text-xs text-alternate">
-        Atcelt iespējams ne vēlāk kā 12 stundas pirms rezevācijas sākuma, tādējādi iegūstot kuponu
-        apmeklējuma vērtībā
+        Rezervāciju var pārcelt vienu reizi, ne vēlāk kā 6 stundas pirms sākuma. Nauda netiek
+        atgriezta.
       </p>
     </Section>
   );
