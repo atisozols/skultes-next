@@ -13,7 +13,7 @@ const Page = () => {
             Iekšējās kārtības noteikumi
           </h1>
           <p className="mt-4 text-sm text-alternate">
-            Pēdējo reizi atjaunināts: 2026. gada 6. decembris
+            Pēdējo reizi atjaunināts: 2026. gada 7. decembris
           </p>
         </div>
 
@@ -156,10 +156,9 @@ const Page = () => {
                   atrasties klubā ir aizliegts.
                 </li>
                 <li>
-                  Ja klients nevar ierasties rezervētajā laikā, rezervāciju var vienu reizi
-                  pārcelt uz citu brīvu tāda paša ilguma laiku nākamo 90 dienu laikā. Pārcelt var
-                  ne vēlāk kā 6 stundas pirms rezervētā laika. 5 minūšu laikā pēc pārcelšanas
-                  jauno laiku var vēl labot. Pēc tam rezervāciju vairs nevar mainīt.
+                  Ja klients nevar ierasties rezervētajā laikā, rezervāciju var pārcelt uz citu
+                  brīvu tāda paša ilguma laiku nākamo 90 dienu laikā. Pārcelt var ne vēlāk kā 6
+                  stundas pirms rezervētā laika.
                 </li>
                 <li>Rezervāciju grupu nodarbībām iespējams veikt online.</li>
                 <li>
@@ -249,8 +248,8 @@ const Page = () => {
                   ar vienu maksājumu. Rezervēt var nākamo 90 dienu laikā.
                 </li>
                 <li>
-                  Nauda par rezervāciju netiek atgriezta. Rezervāciju var vienu reizi pārcelt, kā
-                  minēts punktā 3.13.
+                  Nauda par rezervāciju netiek atgriezta. Rezervāciju var pārcelt, kā minēts punktā
+                  3.13.
                 </li>
                 <li>Rezervācija tiek veikta ar priekšapmaksu, apmaksājot tīmekļa lapā.</li>
               </ol>

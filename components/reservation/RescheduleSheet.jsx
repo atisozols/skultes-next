@@ -21,10 +21,10 @@ const longDay = (day) =>
     new Date(`${day}T12:00:00Z`),
   );
 
-// Moving a booking: first a warning that it can only be done once, then the
+// Moving a booking (any number of times, until 6 h before the start): the
 // new day and time (same length), then a confirmation.
 const RescheduleSheet = ({ appointment, open, onClose }) => {
-  const [step, setStep] = useState('warn');
+  const [step, setStep] = useState('pick');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const currentDay = fromApiDate(appointment.date);
@@ -38,7 +38,7 @@ const RescheduleSheet = ({ appointment, open, onClose }) => {
 
   useEffect(() => {
     if (open) {
-      setStep('warn');
+      setStep('pick');
       setError('');
       setResult(null);
       setDay(currentDay);
@@ -99,11 +99,10 @@ const RescheduleSheet = ({ appointment, open, onClose }) => {
             <LuPencil className="text-2xl" />
           </div>
           <h2 id="reschedule-title" className="mb-2.5 text-2xl font-bold">
-            Pārcelt var tikai vienu reizi
+            Pārcelt rezervāciju
           </h2>
           <p className="text-base text-white/65">
-            Pēc apstiprināšanas jauno laiku vēl 5 minūtes vari labot. Pēc tam rezervāciju vairs nevarēs
-            mainīt.
+            Jaunu laiku vari izvēlēties, cik reizes vajag, ne vēlāk kā 6 stundas pirms sākuma.
           </p>
           <ul className="mt-5 rounded-xl bg-white/5 px-3.5 py-1 text-sm">
             <li className="flex items-center gap-3 border-b border-white/10 py-2.5">
@@ -206,10 +205,10 @@ const RescheduleSheet = ({ appointment, open, onClose }) => {
           </button>
           <button
             type="button"
-            onClick={() => setStep('warn')}
+            onClick={onClose}
             className="mt-3.5 text-sm text-alternate underline underline-offset-4"
           >
-            Atpakaļ
+            Atcelt
           </button>
         </div>
       )}
@@ -223,8 +222,8 @@ const RescheduleSheet = ({ appointment, open, onClose }) => {
             Rezervācija pārcelta
           </h2>
           <p className="text-base text-white/65">
-            {longDay(day)}, {result.start} - {result.end}. 5 minūtes vari to vēl labot. Ieejas kods
-            nemainās.
+            {longDay(day)}, {result.start} - {result.end}. Ja vajag, vari to vēl pārcelt līdz 6 h pirms
+            sākuma. Ieejas kods nemainās.
           </p>
           {result.add_to_calendar && (
             <a
