@@ -127,6 +127,7 @@ export default function WrappedPreviewPage() {
           </svg>
           Dalīties
         </button>
+        <p className="text-center text-xs text-alternate">Nav Instagram sarakstā? Spied “Saglabāt attēlu” un pievieno to savam stāstam Instagram lietotnē.</p>
         {status && <p className="text-center text-sm text-alternate">{status}</p>}
 
         <section className="mt-4 flex flex-col gap-2.5 rounded-xl bg-container p-3.5">
