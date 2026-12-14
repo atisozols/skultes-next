@@ -13,7 +13,7 @@ const Page = () => {
             Iekšējās kārtības noteikumi
           </h1>
           <p className="mt-4 text-sm text-alternate">
-            Pēdējo reizi atjaunināts: 2026. gada 7. decembris
+            Pēdējo reizi atjaunināts: 2026. gada 14. decembris
           </p>
         </div>
 
@@ -240,8 +240,9 @@ const Page = () => {
               </h2>
               <ol className="list-decimal space-y-3 pl-5">
                 <li>
-                  Lielās zāles abonements ir pieejams uz 24 stundu periodu par 10 eiro, 31 dienu
-                  periodu par 59 eiro un gada periodu par 590 eiro.
+                  Lielās zāles abonements ir pieejams uz 24 stundu periodu par 10 eiro, 14 dienu
+                  periodu (Pusīte) par 35 eiro, 31 dienu periodu par 59 eiro un gada periodu par
+                  590 eiro.
                 </li>
                 <li>
                   Privātās zāles tarifs ir 25 eiro/stundā. Ir iespējams veikt vairākas rezervācijas
