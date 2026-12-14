@@ -6,6 +6,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STEPS } from '@/lib/wrapped/demoData';
 
+// Instagram's share target is pickier about PNGs than JPEGs, so the shared
+// file is a JPEG made from the server PNG (the PNG is kept if that fails).
+const toJpeg = async (png) => {
+  try {
+    const bitmap = await createImageBitmap(png);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0);
+    const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    return jpeg || png;
+  } catch {
+    return png;
+  }
+};
+
 const cardUrl = (key, id) => `/api/wrapped/card?card=${key}&v=${encodeURIComponent(id)}`;
 
 export default function WrappedPreviewPage() {
@@ -29,6 +48,7 @@ export default function WrappedPreviewPage() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.blob();
       })
+      .then(toJpeg)
       .then((blob) => setImages((m) => ({ ...m, [u]: { blob, src: URL.createObjectURL(blob) } })))
       .catch((e) => {
         pending.current.delete(u);
@@ -49,7 +69,8 @@ export default function WrappedPreviewPage() {
 
   const share = async () => {
     if (!image) return;
-    const file = new File([image.blob], `ozols-wrapped-2026-${current.key}.png`, { type: 'image/png' });
+    const ext = image.blob.type === 'image/jpeg' ? 'jpg' : 'png';
+    const file = new File([image.blob], `ozols-2026-${current.key}.${ext}`, { type: image.blob.type });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file] });
