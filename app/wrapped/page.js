@@ -162,9 +162,7 @@ export default function WrappedPage() {
         <Button onClick={share} icon={<LuShare className="text-lg" />} className="w-full font-medium uppercase disabled:opacity-50">
           Dalīties
         </Button>
-        <p className="min-h-4 text-center text-xs text-alternate">
-          {status || 'Ja Instagram nav sarakstā, saglabā attēlu un pievieno to stāstam Instagram lietotnē.'}
-        </p>
+        {status && <p className="text-center text-xs text-alternate">{status}</p>}
       </div>
     </Shell>
   );
