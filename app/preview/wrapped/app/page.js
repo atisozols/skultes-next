@@ -3,11 +3,23 @@
 // Not linked in the app; visit /preview/wrapped/app directly. The greeting and
 // the cards below are static stand-ins; tapping the banner opens the demo cards.
 
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import WrappedBanner from '@/components/wrapped/WrappedBanner';
 
+// ?w=375 renders the page at a phone width, to check how the banner fits.
 export default function WrappedBannerPreview() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col bg-black pb-24 pt-6 text-white">
+    <Suspense>
+      <BannerPreview />
+    </Suspense>
+  );
+}
+
+function BannerPreview() {
+  const w = Number(useSearchParams().get('w')) || null;
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col bg-black pb-24 pt-6 text-white" style={w ? { maxWidth: w } : undefined}>
       <div className="flex flex-col gap-3.5 px-5 py-3.5">
         <div className="flex items-end justify-between">
           <div className="flex flex-col gap-1">
