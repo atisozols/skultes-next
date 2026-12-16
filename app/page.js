@@ -16,6 +16,7 @@ import FAQ from '@/components/sections/FAQ';
 import Section from '@/components/ui/Section';
 import VerificationCards from '@/components/ui/VerificationCards';
 import FadeSection from '@/components/ui/FadeSection';
+import WrappedHome from '@/components/wrapped/WrappedHome';
 
 const Nav = dynamic(() => import('@/components/ui/Nav'), { ssr: false });
 const AnimatedContent = dynamic(() => import('@/components/ui/AnimatedContent'), { ssr: false });
@@ -32,6 +33,9 @@ const page = () => {
           <Main className="justify-start pt-6">
             <FadeSection>
               <Profile />
+            </FadeSection>
+            <FadeSection delay={0.03}>
+              <WrappedHome />
             </FadeSection>
             <FadeSection delay={0.05}>
               <VerificationCards />
