@@ -1,6 +1,6 @@
 'use client';
 
-import { LuArrowRight } from 'react-icons/lu';
+import { LuArrowUpRight } from 'react-icons/lu';
 
 /**
  * Ozols Wrapped banner at the top of Pārskats, under the greeting. Shown only
@@ -16,11 +16,11 @@ const WrappedBanner = ({ href, onOpen }) => {
     >
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold uppercase tracking-wider text-accent">2026</span>
-        <span className="block text-base font-bold leading-6">Tavs gads Ozolā</span>
-        <span className="block text-sm text-alternate">Apmeklējumi, stunda un diena</span>
+        <span className="block text-lg font-bold leading-7">Tavs gads</span>
       </span>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-background">
-        <LuArrowRight className="text-lg" aria-hidden />
+      <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent pl-3.5 pr-3 text-sm font-medium uppercase tracking-wide text-background">
+        Atvērt
+        <LuArrowUpRight className="text-base" aria-hidden />
       </span>
     </Body>
   );
