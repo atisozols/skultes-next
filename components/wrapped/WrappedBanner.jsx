@@ -18,9 +18,9 @@ const WrappedBanner = ({ href, onOpen }) => {
         <span className="block text-xs font-semibold uppercase tracking-wider text-accent">2026</span>
         <span className="block text-lg font-bold leading-6">Tavs gads sporta klubā Ozols</span>
       </span>
-      <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent pl-3.5 pr-3 text-sm font-medium uppercase tracking-wide text-background">
+      <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent pl-3.5 pr-3 font-medium uppercase text-background">
         Atvērt
-        <LuArrowUpRight className="text-base" aria-hidden />
+        <LuArrowUpRight className="text-lg" aria-hidden />
       </span>
     </Body>
   );

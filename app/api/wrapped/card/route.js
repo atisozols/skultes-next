@@ -1,11 +1,15 @@
 // Ozols Wrapped 2026 — renders one story card as a 1080×1920 PNG.
-// Demo: /api/wrapped/card?card=visits&v=41 (sample data from lib/wrapped/demoData.js).
+// Member: /api/wrapped/card?card=visits — the signed-in member's own card, built
+//   from GET /api/wrapped on the API (404 outside the Wrapped window).
+// Demo:   /api/wrapped/card?card=visits&v=41 — sample data from lib/wrapped/demoData.js.
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
+import { auth } from '@clerk/nextjs/server';
 import StoryCard from '@/lib/wrapped/StoryCard';
 import { findVariant } from '@/lib/wrapped/demoData';
+import { buildCard } from '@/lib/wrapped/cards';
 
 export const runtime = 'nodejs';
 
@@ -31,16 +35,41 @@ const loadAssets = () => {
   return assetsPromise;
 };
 
+async function memberCard(card) {
+  const { userId, getToken } = await auth();
+  if (!userId) return { status: 401 };
+  const token = await getToken();
+  const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/wrapped`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  if (!res.ok) return { status: res.status };
+  const { data } = await res.json();
+  if (!data?.active || !data.eligible) return { status: 404 };
+  const props = buildCard(card, data);
+  return props ? { props } : { status: 404 };
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
-  const props = findVariant(searchParams.get('card') || 'visits', searchParams.get('v') || '');
-  if (!props) return new Response('Unknown card', { status: 404 });
+  const card = searchParams.get('card') || 'visits';
+  const demo = searchParams.has('v');
+
+  let props;
+  if (demo) {
+    props = findVariant(card, searchParams.get('v'));
+    if (!props) return new Response('Unknown card', { status: 404 });
+  } else {
+    const result = await memberCard(card);
+    if (!result.props) return new Response('Not available', { status: result.status });
+    props = result.props;
+  }
 
   const { fonts, logo } = await loadAssets();
   return new ImageResponse(<StoryCard props={props} logo={logo} />, {
     width: 1080,
     height: 1920,
     fonts,
-    headers: { 'Cache-Control': 'public, max-age=300' },
+    headers: { 'Cache-Control': demo ? 'public, max-age=300' : 'private, max-age=300' },
   });
 }

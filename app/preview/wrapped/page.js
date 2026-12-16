@@ -5,25 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STEPS } from '@/lib/wrapped/demoData';
-
-// Instagram's share target is pickier about PNGs than JPEGs, so the shared
-// file is a JPEG made from the server PNG (the PNG is kept if that fails).
-const toJpeg = async (png) => {
-  try {
-    const bitmap = await createImageBitmap(png);
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0);
-    const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-    return jpeg || png;
-  } catch {
-    return png;
-  }
-};
+import { toJpeg } from '@/lib/wrapped/share';
 
 const cardUrl = (key, id) => `/api/wrapped/card?card=${key}&v=${encodeURIComponent(id)}`;
 
