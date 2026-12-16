@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuShare, LuX } from 'react-icons/lu';
 import { Button } from '@/components/ui/Button';
+import LoadingLogo from '@/components/wrapped/LoadingLogo';
 import { CARD_LABELS } from '@/lib/wrapped/cards';
 import { shareImage, toJpeg } from '@/lib/wrapped/share';
 import { useWrapped, useWrappedEvent } from '@/hooks/queries/useWrapped';
@@ -68,12 +69,15 @@ export default function WrappedPage() {
     if (ready) once('open', 'open');
   }, [ready, once]);
 
+  // The story starts only once every card has loaded; until then the logo pulses.
+  const loaded = cards.length > 0 && cards.every((k) => images[k]);
+
   // A card counts as seen once its image is on screen.
   const key = cards[step];
   const image = images[key];
   useEffect(() => {
-    if (ready && image) once(`card-${key}`, 'card', key);
-  }, [ready, image, key, once]);
+    if (loaded && image) once(`card-${key}`, 'card', key);
+  }, [loaded, image, key, once]);
 
   const go = useCallback(
     (i) => {
@@ -104,16 +108,24 @@ export default function WrappedPage() {
     }
   };
 
-  if (isLoading || (!data && !isError)) {
-    return <Shell><p className="m-auto text-sm text-alternate">Gatavo tavu gadu…</p></Shell>;
+  if (isLoading || (!data && !isError) || (ready && !loaded && !failed)) {
+    return (
+      <Shell>
+        <LoadingLogo />
+      </Shell>
+    );
   }
 
-  if (!ready) {
+  if (!ready || failed) {
     return (
       <Shell>
         <div className="m-auto flex flex-col items-center gap-4 text-center">
           <p className="text-alternate">
-            {isError ? 'Neizdevās ielādēt. Mēģini vēlreiz.' : data?.active ? 'Šogad vēl nav apmeklējumu, ko parādīt.' : 'Gada kopsavilkums šobrīd nav pieejams.'}
+            {isError || failed
+              ? 'Neizdevās ielādēt. Mēģini vēlreiz.'
+              : data?.active
+                ? 'Šogad vēl nav apmeklējumu, ko parādīt.'
+                : 'Gada kopsavilkums šobrīd nav pieejams.'}
           </p>
           <Button href="/" className="font-medium uppercase">
             Uz sākumu
@@ -140,20 +152,14 @@ export default function WrappedPage() {
 
       <div className="flex min-h-0 flex-1 items-center justify-center py-3">
         <div className="relative aspect-[9/16] h-full max-h-full max-w-full overflow-hidden rounded-xl bg-container">
-          {image ? (
-            <img src={image.src} alt={`Tavs 2026. gads: ${CARD_LABELS[key]}`} className="h-full w-full select-none object-cover" draggable={false} />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center p-6 text-center text-sm text-alternate">
-              {failed ? 'Kartīti neizdevās ielādēt. Mēģini vēlreiz vēlāk.' : 'Gatavo kartīti…'}
-            </div>
-          )}
+          <img src={image.src} alt={`Tavs 2026. gads: ${CARD_LABELS[key]}`} className="h-full w-full select-none object-cover" draggable={false} />
           <button type="button" aria-label="Iepriekšējā kartīte" onClick={() => go(step - 1)} className="absolute inset-y-0 left-0 w-1/3" />
           <button type="button" aria-label="Nākamā kartīte" onClick={() => go(step + 1)} className="absolute inset-y-0 right-0 w-2/3" />
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <Button onClick={share} disabled={!image} icon={<LuShare className="text-lg" />} className="w-full font-medium uppercase disabled:opacity-50">
+        <Button onClick={share} icon={<LuShare className="text-lg" />} className="w-full font-medium uppercase disabled:opacity-50">
           Dalīties
         </Button>
         <p className="min-h-4 text-center text-xs text-alternate">
