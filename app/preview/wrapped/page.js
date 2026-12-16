@@ -110,8 +110,9 @@ export default function WrappedPreviewPage() {
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-alternate">Gatavo attēlu…</div>
           )}
-          <button type="button" aria-label="Iepriekšējā kartīte" onClick={() => go(step - 1)} className="absolute inset-y-0 left-0 w-1/3" />
-          <button type="button" aria-label="Nākamā kartīte" onClick={() => go(step + 1)} className="absolute inset-y-0 right-0 w-2/3" />
+          {/* Narrow tap strips, so the middle of the image stays free for a long press (iOS: Share / Save to Photos). */}
+          <button type="button" aria-label="Iepriekšējā kartīte" onClick={() => go(step - 1)} className="absolute inset-y-0 left-0 w-[15%]" />
+          <button type="button" aria-label="Nākamā kartīte" onClick={() => go(step + 1)} className="absolute inset-y-0 right-0 w-[15%]" />
         </div>
 
         <button
@@ -127,7 +128,7 @@ export default function WrappedPreviewPage() {
           </svg>
           Dalīties
         </button>
-        <p className="text-center text-xs text-alternate">Nav Instagram sarakstā? Spied “Saglabāt attēlu” un pievieno to savam stāstam Instagram lietotnē.</p>
+        <p className="text-center text-xs text-alternate">Nav Instagram sarakstā? Turi nospiestu attēlu un izvēlies “Kopīgot”, vai saglabā attēlu un pievieno to stāstam Instagram lietotnē.</p>
         {status && <p className="text-center text-sm text-alternate">{status}</p>}
 
         <section className="mt-4 flex flex-col gap-2.5 rounded-xl bg-container p-3.5">
