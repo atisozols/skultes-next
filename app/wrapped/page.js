@@ -1,15 +1,16 @@
 'use client';
-// Ozols Wrapped: the member's year as four story cards. Each card is the real
+// Ozols Wrapped: the member's year as story cards. Each card is the real
 // 1080×1920 image from /api/wrapped/card, and DALĪTIES shares exactly that
-// image. Opens, cards seen (all four = complete) and share presses are logged
+// image. A fifth card (private hall) shows for members who booked it this year.
+// Opens, cards seen (all of them = complete) and share presses are logged
 // to Customer.wrappedEvents through /api/wrapped/event.
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuShare, LuX } from 'react-icons/lu';
 import { Button } from '@/components/ui/Button';
-import { CARD_KEYS, CARD_LABELS } from '@/lib/wrapped/cards';
+import { CARD_LABELS } from '@/lib/wrapped/cards';
 import { shareImage, toJpeg } from '@/lib/wrapped/share';
 import { useWrapped, useWrappedEvent } from '@/hooks/queries/useWrapped';
 
@@ -20,6 +21,7 @@ export default function WrappedPage() {
   const { data, isLoading, isError } = useWrapped();
   const logEvent = useWrappedEvent();
   const ready = Boolean(data?.active && data?.eligible);
+  const cards = useMemo(() => data?.cards || [], [data?.cards]); // 4, or 5 with the private hall card
 
   const [step, setStep] = useState(0);
   const [images, setImages] = useState({}); // key -> { blob, src }
@@ -32,7 +34,7 @@ export default function WrappedPage() {
     if (!ready) return undefined;
     let cancelled = false;
     const urls = [];
-    CARD_KEYS.forEach((key) => {
+    cards.forEach((key) => {
       fetch(cardUrl(key))
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -51,7 +53,7 @@ export default function WrappedPage() {
       cancelled = true;
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [ready]);
+  }, [ready, cards]);
 
   const once = useCallback(
     (id, type, card) => {
@@ -67,16 +69,19 @@ export default function WrappedPage() {
   }, [ready, once]);
 
   // A card counts as seen once its image is on screen.
-  const key = CARD_KEYS[step];
+  const key = cards[step];
   const image = images[key];
   useEffect(() => {
-    if (ready && image) once(`card-${step}`, 'card', step);
-  }, [ready, image, step, once]);
+    if (ready && image) once(`card-${key}`, 'card', key);
+  }, [ready, image, key, once]);
 
-  const go = useCallback((i) => {
-    setStatus('');
-    setStep(Math.max(0, Math.min(CARD_KEYS.length - 1, i)));
-  }, []);
+  const go = useCallback(
+    (i) => {
+      setStatus('');
+      setStep(Math.max(0, Math.min(cards.length - 1, i)));
+    },
+    [cards.length],
+  );
 
   useEffect(() => {
     const onKey = (e) => {
@@ -90,7 +95,7 @@ export default function WrappedPage() {
 
   const share = async () => {
     if (!image) return;
-    logEvent('share', step);
+    logEvent('share', key);
     try {
       const result = await shareImage(image.blob, `ozols-2026-${key}`);
       if (result === 'downloaded') setStatus('Attēls saglabāts. Pievieno to stāstam Instagram lietotnē.');
@@ -122,7 +127,7 @@ export default function WrappedPage() {
     <Shell>
       <div className="flex items-center gap-3">
         <div className="flex flex-1 gap-1">
-          {CARD_KEYS.map((k, i) => (
+          {cards.map((k, i) => (
             <button key={k} type="button" aria-label={CARD_LABELS[k]} onClick={() => go(i)} className="flex h-6 flex-1 items-center">
               <span className={`h-[3px] w-full rounded-full transition-colors ${i <= step ? 'bg-white' : 'bg-white/20'}`} />
             </button>
