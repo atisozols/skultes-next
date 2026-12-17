@@ -1,5 +1,5 @@
 'use client';
-// Ozols Wrapped on Pārskats: the banner under the greeting, shown only while
+// Ozols Wrapped on Pārskats: the banner under the verification and discount cards, shown only while
 // the API says Wrapped is open (utilities/wrapped.js) and the member has at
 // least one visit this year.
 
