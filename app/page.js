@@ -34,11 +34,11 @@ const page = () => {
             <FadeSection>
               <Profile />
             </FadeSection>
-            <FadeSection delay={0.03}>
-              <WrappedHome />
-            </FadeSection>
             <FadeSection delay={0.05}>
               <VerificationCards />
+            </FadeSection>
+            <FadeSection delay={0.08}>
+              <WrappedHome />
             </FadeSection>
             <FadeSection delay={0.1}>
               <MembershipProgress />
