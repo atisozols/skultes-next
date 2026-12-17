@@ -26,7 +26,7 @@ const MEMBERSHIP_OPTIONS = [
     id: 'tenDay',
     label: 'Pusīte',
     price: 35.0,
-    description: '14 dienas neregulāriem treniņu cikliem vai biežiem ceļotājiem',
+    description: 'Abonements uz 14 dienām pēc kārtas',
     icon: false,
     time: '14 days',
   },
