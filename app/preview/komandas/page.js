@@ -96,6 +96,17 @@ function seeded() {
         note: 'Sasniegts 3. līmenis',
         expiresAt: new Date(Date.now() + 30 * DAY).toISOString(),
       },
+      {
+        id: 'b2',
+        kind: 'private',
+        percent: 50,
+        maxBaseAmount: 5000,
+        usedBaseAmount: 2500,
+        availableBase: 2500,
+        value: { amount: 50, unit: '%' },
+        note: 'Paldies par aptauju',
+        expiresAt: new Date(Date.now() + 6 * DAY).toISOString(),
+      },
     ],
   });
   return qc;

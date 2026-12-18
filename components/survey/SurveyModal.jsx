@@ -157,10 +157,16 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
                   <p className="text-lg leading-relaxed text-alternate">
                     {survey.intro || 'Tavas atbildes palīdzēs mums uzlabot klubu. Tās redz tikai Ozols komanda.'}
                   </p>
-                  {survey.rewardDays > 0 && (
+                  {survey.reward?.type === 'private' ? (
                     <p className="mt-4 text-base font-medium text-foreground">
-                      Par aizpildīšanu: +{survey.rewardDays} {survey.rewardDays === 1 ? 'bonusa diena' : 'bonusa dienas'}
+                      Par aizpildīšanu: −{survey.reward.percent}% Privātajai zālei
                     </p>
+                  ) : (
+                    survey.rewardDays > 0 && (
+                      <p className="mt-4 text-base font-medium text-foreground">
+                        Par aizpildīšanu: +{survey.rewardDays} {survey.rewardDays === 1 ? 'bonusa diena' : 'bonusa dienas'}
+                      </p>
+                    )
                   )}
                 </>
               )}
@@ -221,6 +227,11 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
                   {result?.bonusDays > 0 && (
                     <p className="mt-4 text-base font-medium text-foreground">
                       +{result.bonusDays} {result.bonusDays === 1 ? 'bonusa diena' : 'bonusa dienas'} gaida Tevi sadaļā Bonusi.
+                    </p>
+                  )}
+                  {result?.bonusPercent > 0 && (
+                    <p className="mt-4 text-base font-medium text-foreground">
+                      −{result.bonusPercent}% Privātajai zālei gaida Tevi sadaļā Bonusi.
                     </p>
                   )}
                 </>
