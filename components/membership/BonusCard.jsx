@@ -8,6 +8,7 @@ import Section from '../ui/Section';
 import Loader from '../ui/Loader';
 import { useBonuses, useRedeemBonus } from '@/hooks/queries/useBonuses';
 import { EASE_OUT_EXPO } from '@/lib/motion';
+import { eur, scrollToReservation } from '@/lib/privateBonus';
 
 // Colours are hard-coded on purpose: some Samsung browsers re-tint CSS-variable
 // colours in their forced dark mode, which broke earlier cards.
@@ -42,6 +43,91 @@ const btn = {
   color: C.black,
   fontWeight: 500,
   textTransform: 'uppercase',
+};
+
+/** Collapsed row shared by both kinds: gift icon, title, deadline, open/close. */
+const BonusRow = ({ bonus, open, setOpen }) => (
+  <div className="flex items-center gap-3 py-3 pl-4 pr-3">
+    <GiftIcon />
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="text-sm font-semibold" style={{ color: C.white }}>
+        Tev ir bonuss
+      </span>
+      <span className="text-xs font-medium tabular-nums" style={{ color: C.muted }}>
+        Derīgs līdz {d(bonus.expiresAt)}
+      </span>
+    </span>
+    <button
+      type="button"
+      onClick={() => setOpen((o) => !o)}
+      aria-expanded={open}
+      aria-controls={`bonus-${bonus.id}`}
+      className="min-h-10 px-3.5 py-2 text-sm transition-transform duration-150 active:scale-[0.97]"
+      style={btn}
+    >
+      {open ? 'Aizvērt' : 'Atvērt'}
+    </button>
+  </div>
+);
+
+/**
+ * Private hall bonus: a percentage off bookings up to a cap. Nothing to redeem
+ * here: checkout applies it, so the button takes the member to booking.
+ */
+const PrivateBonus = ({ bonus }) => {
+  const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
+  const book = () => {
+    setOpen(false);
+    scrollToReservation();
+  };
+  return (
+    <div style={{ borderRadius: 12, border: `1px solid ${C.border}`, backgroundColor: C.bg, color: C.white, overflow: 'hidden' }}>
+      <BonusRow bonus={bonus} open={open} setOpen={setOpen} />
+      <div
+        id={`bonus-${bonus.id}`}
+        className="grid"
+        style={{
+          gridTemplateRows: open ? '1fr' : '0fr',
+          opacity: open ? 1 : 0,
+          transition: reduce ? 'none' : 'grid-template-rows 350ms cubic-bezier(0.16,1,0.3,1), opacity 250ms ease',
+        }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-[18px] px-4 pb-4 pt-0.5">
+            <div className="flex flex-col items-center gap-1 pb-1 pt-5 text-center" style={{ borderTop: `1px solid ${C.border}` }}>
+              <span className="text-[44px] font-extrabold leading-[48px] tracking-[-0.03em] tabular-nums" style={{ color: C.white }}>
+                −{bonus.percent}%
+              </span>
+              <span className="text-[17px] font-semibold leading-6" style={{ color: C.white }}>
+                Privātās zāles rezervācijām
+              </span>
+              <span className="text-sm tabular-nums" style={{ color: C.muted }}>
+                Atlikums: &euro;{eur(bonus.availableBase)} no &euro;{eur(bonus.maxBaseAmount)}
+              </span>
+              {bonus.note && (
+                <span className="text-sm" style={{ color: C.muted }}>
+                  {bonus.note}
+                </span>
+              )}
+            </div>
+            <p className="text-center text-xs" style={{ color: C.grey }}>
+              Atlaide tiek piemērota automātiski, apmaksājot rezervāciju.
+            </p>
+            <button
+              type="button"
+              tabIndex={open ? 0 : -1}
+              onClick={book}
+              className="w-full px-4 py-2.5 text-base transition-transform duration-150 active:scale-[0.97]"
+              style={btn}
+            >
+              Rezervēt
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 /** One bonus: collapsed row, expanded value, confirm sheet, then a done state. */
@@ -98,27 +184,7 @@ const OneBonus = ({ bonus, bestBefore }) => {
           </motion.div>
         ) : (
           <motion.div key="idle" exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-            <div className="flex items-center gap-3 py-3 pl-4 pr-3">
-              <GiftIcon />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-sm font-semibold" style={{ color: C.white }}>
-                  Tev ir bonuss
-                </span>
-                <span className="text-xs font-medium tabular-nums" style={{ color: C.muted }}>
-                  Derīgs līdz {d(bonus.expiresAt)}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
-                aria-controls={`bonus-${bonus.id}`}
-                className="min-h-10 px-3.5 py-2 text-sm transition-transform duration-150 active:scale-[0.97]"
-                style={btn}
-              >
-                {open ? 'Aizvērt' : 'Atvērt'}
-              </button>
-            </div>
+            <BonusRow bonus={bonus} open={open} setOpen={setOpen} />
             <div
               id={`bonus-${bonus.id}`}
               className="grid"
@@ -209,13 +275,19 @@ const BonusCard = ({ section = false }) => {
   const [shown] = useState(() => new Set());
   if (!data) return null;
   data.active.forEach((b) => shown.add(b.id));
-  const list = [...data.active, ...data.history.filter((b) => shown.has(b.id))];
+  // Redeemed main hall bonuses keep their done state; a used-up private hall
+  // bonus just disappears (it is used at checkout, not here).
+  const list = [...data.active, ...data.history.filter((b) => b.kind !== 'private' && shown.has(b.id))];
   if (!list.length) return null;
   const cards = (
     <div className="flex flex-col gap-3">
-      {list.map((b) => (
-        <OneBonus key={b.id} bonus={b} bestBefore={data.bestBefore} />
-      ))}
+      {list.map((b) =>
+        b.kind === 'private' ? (
+          <PrivateBonus key={b.id} bonus={b} />
+        ) : (
+          <OneBonus key={b.id} bonus={b} bestBefore={data.bestBefore} />
+        ),
+      )}
     </div>
   );
   return section ? <Section title="Bonuss">{cards}</Section> : cards;

@@ -34,7 +34,7 @@ export function useSurveyComplete(surveyId) {
   return useMutation({
     mutationFn: async () => (await apiFetch(getToken, `/api/surveys/${surveyId}/complete`, { method: 'POST' })).data,
     onSuccess: (data) => {
-      if (data?.bonusDays) queryClient.invalidateQueries({ queryKey: BONUSES_KEY });
+      if (data?.bonusDays || data?.bonusPercent) queryClient.invalidateQueries({ queryKey: BONUSES_KEY });
     },
   });
 }
