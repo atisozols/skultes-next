@@ -71,8 +71,9 @@ const BonusRow = ({ bonus, open, setOpen }) => (
 );
 
 /**
- * Private hall bonus: a percentage off bookings up to a cap. Nothing to redeem
- * here: checkout applies it, so the button takes the member to booking.
+ * Private hall bonus: a percentage off bookings up to a cap, for one payment.
+ * Nothing to redeem here: checkout applies it, so the button takes the member
+ * to booking.
  */
 const PrivateBonus = ({ bonus }) => {
   const [open, setOpen] = useState(false);
@@ -103,7 +104,7 @@ const PrivateBonus = ({ bonus }) => {
                 Privātās zāles rezervācijām
               </span>
               <span className="text-sm tabular-nums" style={{ color: C.muted }}>
-                Atlikums: &euro;{eur(bonus.availableBase)} no &euro;{eur(bonus.maxBaseAmount)}
+                Vienam maksājumam, līdz &euro;{eur(bonus.maxBaseAmount)} rezervāciju
               </span>
               {bonus.note && (
                 <span className="text-sm" style={{ color: C.muted }}>
@@ -112,7 +113,7 @@ const PrivateBonus = ({ bonus }) => {
               )}
             </div>
             <p className="text-center text-xs" style={{ color: C.grey }}>
-              Atlaide tiek piemērota automātiski, apmaksājot rezervāciju.
+              Atlaide tiek piemērota automātiski vienā maksājumā. Ieliec grozā visas rezervācijas, ko vēlies apmaksāt ar bonusu.
             </p>
             <button
               type="button"
