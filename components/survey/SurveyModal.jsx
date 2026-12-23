@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { LuArrowLeft, LuCheck, LuMessageCircleQuestion } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowUpRight, LuCheck, LuMessageCircleQuestion } from 'react-icons/lu';
 import Loader from '../ui/Loader';
 import { useSurveyAnswer, useSurveyComplete } from '@/hooks/queries/useSurvey';
 
@@ -47,11 +47,15 @@ const Progress = ({ total, current, reduce }) => (
  * Full-screen survey in the same step layout as the entry rules notice and the
  * Komandas intro: caps header with a counter, 3px segmented progress, one
  * question per step, back button, red primary button and "Ne tagad".
+ *
+ * With survey.reviewUrl there is one more step after the thank-you: an optional
+ * Google review. Everyone sees it whatever they answered, and the reward is
+ * already granted by then: Google bans paid or filtered reviews.
  */
 const SurveyModal = ({ survey, firstName, onClose }) => {
   const reduce = useReducedMotion();
   const total = survey.questions.length;
-  // step: -1 intro, 0..total-1 questions, total = thank-you
+  // step: -1 intro, 0..total-1 questions, total = thank-you, total+1 = Google review
   const [step, setStep] = useState(-1);
   const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState(() => survey.answers || {});
@@ -67,6 +71,7 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
     };
   }, []);
 
+  const onReview = step === total + 1;
   const q = step >= 0 && step < total ? survey.questions[step] : null;
   const value = q ? answers[q.id] : undefined;
   const options = useMemo(() => (q ? optionsFor(q) : []), [q]);
@@ -91,7 +96,7 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
   const next = async () => {
     if (busy) return;
     if (step === -1) return go(1);
-    if (step === total) return onClose(true);
+    if (step === total) return survey.reviewUrl ? go(1) : onClose(true);
     if (q && q.required && !hasAnswer(q, value)) {
       setError('Lūdzu, atbildi uz šo jautājumu.');
       return undefined;
@@ -109,8 +114,8 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
     return undefined;
   };
 
-  const counter = step === -1 ? `${total} ${questionWord(total)}` : step === total ? 'Gatavs' : `${step + 1} / ${total}`;
-  const cta = step === -1 ? 'Sākam' : step === total ? 'Uz sākumu' : step === total - 1 ? 'Pabeigt' : q && !hasAnswer(q, value) && !q.required ? 'Izlaist' : 'Tālāk';
+  const counter = step === -1 ? `${total} ${questionWord(total)}` : step >= total ? 'Gatavs' : `${step + 1} / ${total}`;
+  const cta = step === -1 ? 'Sākam' : step === total ? (survey.reviewUrl ? 'Tālāk' : 'Uz sākumu') : step === total - 1 ? 'Pabeigt' : q && !hasAnswer(q, value) && !q.required ? 'Izlaist' : 'Tālāk';
   const offset = reduce ? 0 : 24;
 
   return (
@@ -236,6 +241,22 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
                   )}
                 </>
               )}
+
+              {onReview && (
+                <>
+                  <h2 id="survey-title" className="mb-3 text-2xl font-bold text-balance">
+                    Pastāsti par Ozolu arī Google
+                  </h2>
+                  <p className="text-lg leading-relaxed text-alternate">
+                    Uzraksti dažus godīgus vārdus par savu pieredzi klubā. Tas palīdz citiem saprast, ko gaidīt.
+                  </p>
+                  <p className="mt-4 text-sm text-alternate">
+                    {result?.bonusDays > 0 || result?.bonusPercent > 0
+                      ? 'Neobligāti. Bonuss par aptauju Tev jau ir piešķirts un nav atkarīgs no atsauksmes.'
+                      : 'Neobligāti.'}
+                  </p>
+                </>
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -256,17 +277,30 @@ const SurveyModal = ({ survey, firstName, onClose }) => {
                 <LuArrowLeft className="text-xl" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={next}
-              disabled={busy}
-              className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 font-medium uppercase text-background transition-transform duration-150 active:scale-[0.97] disabled:opacity-70"
-            >
-              {busy ? <Loader /> : cta}
-            </button>
+            {onReview ? (
+              <a
+                href={survey.reviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onClose(true)}
+                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 font-medium uppercase text-background transition-transform duration-150 active:scale-[0.97]"
+              >
+                Atvērt Google
+                <LuArrowUpRight className="text-xl" aria-hidden />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={next}
+                disabled={busy}
+                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 font-medium uppercase text-background transition-transform duration-150 active:scale-[0.97] disabled:opacity-70"
+              >
+                {busy ? <Loader /> : cta}
+              </button>
+            )}
           </div>
-          {step < total && (
-            <button type="button" onClick={() => onClose(false)} className="text-center text-sm text-alternate">
+          {step !== total && (
+            <button type="button" onClick={() => onClose(onReview)} className="text-center text-sm text-alternate">
               Ne tagad
             </button>
           )}
